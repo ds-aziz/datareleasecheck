@@ -65,6 +65,13 @@ class ChecksTests(unittest.TestCase):
         self.assertNotIn("secret-pass", report.render("json"))
         self.assertIn("SOURCE_URL_INVALID", report.render("text"))
 
+    def test_source_invalid_port_and_backslash(self):
+        for url in ("https://example.org:bad/data", "https://example.org:99999/data",
+                    "https://example.org\\data"):
+            self.dataset["source_url"] = url
+            with self.subTest(url=url):
+                self.assertIn("SOURCE_URL_INVALID", self.codes())
+
     def test_no_network(self):
         with patch("socket.create_connection", side_effect=AssertionError("unexpected connection")), \
              patch("urllib.request.urlopen", side_effect=AssertionError("unexpected fetch")):
@@ -148,6 +155,18 @@ class ChecksTests(unittest.TestCase):
         report = self.check()
         self.assertIn("UNDECLARED_LARGE_DATA_FILE", {issue.code for issue in report.findings})
         self.assertEqual(report.exit_code, 0)
+
+    def test_scan_distinct_case_paths(self):
+        data = self.root / "data"
+        data.mkdir()
+        (data / "Foo.csv").write_bytes(self.pathfile.read_bytes())
+        if (data / "foo.csv").exists():
+            self.skipTest("Case-insensitive filesystem")
+        with (data / "foo.csv").open("wb") as stream:
+            stream.truncate(11 * 1024 * 1024)
+        self.asset["path"] = "data/Foo.csv"
+        self.manifest["scan_directories"] = ["data"]
+        self.assertIn("UNDECLARED_LARGE_DATA_FILE", self.codes())
 
     def test_scan_traversal(self):
         self.manifest["scan_directories"] = [".."]

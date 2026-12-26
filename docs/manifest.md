@@ -1,6 +1,6 @@
 # Manifest reference
 
-Schema version 1 describes datasets and the local files expected in a release. All paths are relative to the directory containing the manifest; use forward slashes. Absolute paths and parent path components are not allowed.
+Schema version 1 describes datasets and the local files expected in a release. All paths are relative to the directory containing the manifest; use forward slashes. Absolute paths and parent path components are not allowed. Use UTF-8 JSON, with a maximum manifest size of 2 MiB. Duplicate keys are rejected.
 
 ```json
 {
@@ -23,9 +23,9 @@ Schema version 1 describes datasets and the local files expected in a release. A
 
 The values above are placeholders, not an actual dataset. For a working example, see [release-manifest.json](../examples/release-manifest.json). The included fixture is synthetic and its example URL is illustrative, not a download.
 
-- Each dataset requires a unique ID, version, HTTP(S) source URL, license and attribution. IDs begin with an alphanumeric character and may contain alphanumerics, dots, hyphens and underscores. Metadata is self-reported and never fetched or independently verified. Unknown or blank license and attribution values are flagged. Arbitrary nonblank license strings are accepted; SPDX and license compatibility are not validated.
+- Each dataset requires a unique ID, version, HTTP(S) source URL without credentials, license and attribution. IDs are at most 128 characters long, begin with an alphanumeric character and may contain alphanumerics, dots, hyphens and underscores. IDs and declared file paths are checked for duplicates case-insensitively. Metadata is self-reported and never fetched or independently verified. Unknown or blank license and attribution values are flagged. Arbitrary nonblank license strings are accepted; SPDX and license compatibility are not validated.
 - Each file must be explicitly listed, regular and inside the manifest directory. Use an expected SHA-256 checksum from a trusted source or an earlier release snapshot. For small files, calculate a local checksum with `python -c "import hashlib,pathlib;print(hashlib.sha256(pathlib.Path('data/records.csv').read_bytes()).hexdigest())"`. Comparing a newly calculated hash against itself doesn't establish provenance.
-- Set the optional `csv_rows` field to check the UTF-8 CSV data record count. The first record is treated as the header unless `csv_header: false` is set. Quoted multiline fields count as one record; blank records also count. Column names, schema, correctness and data quality are not checked.
+- Set the optional `csv_rows` field to check the UTF-8 CSV data record count. The first record is treated as the header unless `csv_header: false` is set. Quoted multiline fields count as one record; blank records also count. Only files with a .csv extension support these options. Column names, schema, correctness and data quality are not checked.
 - `scan_directories` is optional. Only the listed directories are walked for metadata. An undeclared data-like file of at least 10 MiB generates a notice rather than an error. Hidden paths, symlinks, junctions, depth beyond 12 and entries beyond 10,000 are not followed. The scan is heuristic and does not inspect undeclared file contents.
 - Unknown fields are ignored. A misspelled required field fails the corresponding check.
 
@@ -43,7 +43,7 @@ Use `datarelease check release-manifest.json --format json`. Report version 1 co
 
 ## Safety
 
-DataReleaseCheck operates offline. It does not make network requests, upload files, search for secrets, automatically fix or delete data, or download remote assets.
+datareleasecheck operates offline. It does not make network requests, upload files, search for secrets, automatically fix or delete data, or download remote assets.
 
 The check reads the specified manifest and explicitly declared asset files. It rejects absolute paths, parent traversal, symlinks, junctions, hidden paths, common secret paths and special files. Optional scans read filesystem metadata only.
 

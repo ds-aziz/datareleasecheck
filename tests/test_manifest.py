@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
 import tempfile
+import stat
+from types import SimpleNamespace
 import unittest
 
-from datareleasecheck.manifest import ManifestError, PathViolation, load_manifest, relative_parts
+from datareleasecheck.manifest import ManifestError, PathViolation, load_manifest, relative_parts, is_link_or_reparse
 
 class ManifestTests(unittest.TestCase):
     def test_relative_path(self):
@@ -15,6 +17,15 @@ class ManifestTests(unittest.TestCase):
                      "a/file.", "data\\file.csv", "a/\nfile", "", None):
             with self.subTest(path=path), self.assertRaises(PathViolation):
                 relative_parts(path)
+
+    def test_surrogate_path_rejected(self):
+        with self.assertRaises(PathViolation):
+            relative_parts("bad\ud800.csv")
+
+    def test_windows_reparse_attribute(self):
+        info = SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=0x400)
+        self.assertTrue(is_link_or_reparse(info))
+        self.assertFalse(is_link_or_reparse(SimpleNamespace(st_mode=stat.S_IFREG)))
 
     def test_config_types(self):
         with tempfile.TemporaryDirectory() as folder:

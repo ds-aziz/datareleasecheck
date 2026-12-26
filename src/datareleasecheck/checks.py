@@ -2,10 +2,11 @@
 import csv
 import hashlib
 import io
+import os
 import re
 import stat
 from urllib.parse import urlsplit
-from .manifest import ManifestError, PathViolation, load_manifest, open_asset, relative_parts, safe_local
+from .manifest import ManifestError, PathViolation, is_link_or_reparse, load_manifest, open_asset, relative_parts, safe_local
 from .report import Report
 
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -21,10 +22,11 @@ def _nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
 def _source_valid(value):
-    if not _nonblank(value) or any(c.isspace() or ord(c) < 32 for c in value):
+    if not _nonblank(value) or any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == "\\" for c in value):
         return False
     try:
         parsed = urlsplit(value)
+        _ = parsed.port  # Invalid/non-numeric ports raise ValueError.
         return parsed.scheme.lower() in {"https", "http"} and bool(parsed.hostname) and (
             parsed.username is None and parsed.password is None)
     except ValueError:
@@ -76,7 +78,7 @@ def _check_asset(report, root, asset, location, declared):
     if normalized.casefold() in declared:
         report.add("error", "FILE_DUPLICATE", location, "File is declared more than once (case-insensitive).")
         return
-    declared.add(normalized.casefold())
+    declared[normalized.casefold()] = normalized
     try:
         safe_local(root, path)
     except FileNotFoundError:
@@ -120,7 +122,7 @@ def _scan(report, root, folders, declared):
         stack = [(base, 0)]
         while stack:
             current, depth = stack.pop()
-            key = str(current).casefold()
+            key = os.path.normcase(str(current))
             if key in visited:
                 continue
             visited.add(key)
@@ -143,13 +145,23 @@ def _scan(report, root, folders, declared):
                         relative_parts(rel)
                     except PathViolation:
                         continue
-                    mode = child.lstat().st_mode
-                    if stat.S_ISLNK(mode) or (hasattr(child, "is_junction") and child.is_junction()):
+                    info = child.lstat()
+                    mode = info.st_mode
+                    if is_link_or_reparse(info):
                         continue
                     if stat.S_ISDIR(mode):
                         stack.append((child, depth + 1))
-                    elif stat.S_ISREG(mode) and child.suffix.lower() in DATA_EXTENSIONS and rel.casefold() not in declared:
-                        if child.stat().st_size >= NOTICE_SIZE:
+                    elif stat.S_ISREG(mode) and child.suffix.lower() in DATA_EXTENSIONS:
+                        existing = declared.get(rel.casefold())
+                        # Case-insensitive duplicate checks must not hide distinct
+                        # files on a case-sensitive filesystem. Resolve only case aliases.
+                        is_declared = existing == rel
+                        if existing is not None and not is_declared:
+                            try:
+                                is_declared = child.samefile(root / existing)
+                            except OSError:
+                                pass
+                        if not is_declared and info.st_size >= NOTICE_SIZE:
                             report.add("notice", "UNDECLARED_LARGE_DATA_FILE", location,
                                        "A data-like file of at least 10 MiB is not declared (contents not read).")
             except (OSError, PathViolation):
@@ -165,7 +177,7 @@ def check_manifest(manifest_path):
     datasets = manifest["datasets"]
     if not datasets:
         report.add("error", "DATASETS_EMPTY", "datasets", "Declare at least one dataset.")
-    seen, declared = set(), set()
+    seen, declared = set(), {}
     for idx, dataset in enumerate(datasets):
         location = f"datasets[{idx}]"
         report.checked_datasets += 1

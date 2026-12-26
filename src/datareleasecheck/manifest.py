@@ -23,10 +23,18 @@ def _pairs(items):
 def _invalid_constant(_value):
     raise ManifestError("Non-finite JSON number is invalid.")
 
+def is_link_or_reparse(info):
+    # Windows junctions/reparse points existed before Path.is_junction() in 3.12.
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0)
+        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    )
+
 def load_manifest(path):
     path = Path(path)
     try:
-        if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
+        info = path.lstat()
+        if is_link_or_reparse(info) or not stat.S_ISREG(info.st_mode):
             raise ManifestError("Manifest must be a regular file, not a symbolic link.")
         with path.open("rb") as stream:
             content = stream.read(MAX_MANIFEST_BYTES + 1)
@@ -52,7 +60,7 @@ def load_manifest(path):
 def relative_parts(value):
     if not isinstance(value, str) or not value or len(value) > 4096:
         raise PathViolation("Expected a nonempty relative POSIX path.")
-    if any(ord(c) < 32 or ord(c) == 127 for c in value) or "\\" in value or ":" in value:
+    if any(ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF for c in value) or "\\" in value or ":" in value:
         raise PathViolation("Control characters, drive names, and backslashes are forbidden.")
     parts = value.split("/")
     if any(p in {"", ".", ".."} for p in parts) or PurePosixPath(value).is_absolute():
@@ -74,12 +82,13 @@ def safe_local(root, value, directory=False):
     for index, part in enumerate(parts):
         target = target / part
         try:
-            mode = target.lstat().st_mode
+            info = target.lstat()
+            mode = info.st_mode
         except FileNotFoundError:
             raise
         except OSError as exc:
             raise PathViolation("Path is inaccessible.") from exc
-        if stat.S_ISLNK(mode) or (hasattr(target, "is_junction") and target.is_junction()):
+        if is_link_or_reparse(info):
             raise PathViolation("Symbolic links and junctions are forbidden.")
         is_final = index == len(parts) - 1
         if not is_final or directory:
