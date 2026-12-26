@@ -1,27 +1,25 @@
-# Verification: v0.1.0
+# Verification
 
-Checks performed in a separate new workspace using only newly created synthetic files.
+## Current patch candidate (0.1.1)
+
+The wheel was built from the patch candidate and tested after installation in a clean virtual environment.
 
 | Check | Observed result |
 |---|---|
-| Python 3.12.16 unittest discovery | 37 passed |
-| Python 3.13.5 unittest discovery | 37 passed |
-| Offline wheel build (no dependency downloads) | Success |
-| Fresh virtual environment wheel installation | Success |
-| Installed `datarelease --version` | 0.1.0 |
-| Installed CLI valid fixture | Exit 0; 1 dataset, 1 file, 0 errors |
-| Installed CLI negative fixture | Exit 1; missing attribution, unknown license, wrong SHA-256 and CSV count |
-| Installed CLI missing manifest | Exit 2; generic MANIFEST_INVALID JSON |
-| Installed CLI init | Creates template; re-init refuses overwrite (test) |
-| Security boundary tests | Reject traversal, absolute/Windows paths, symlinks (file/directory), FIFO, hidden/secret paths; no network retrieval; opt-in metadata scan; no raw exception secrets in output |
+| Local Python 3.12 and 3.13 unit tests | 41 passed on each |
+| Fresh wheel installation | Success |
+| Installed CLI version | 0.1.1 |
+| Valid synthetic fixture | Exit 0; no errors |
+| Invalid synthetic fixture | Exit 1; four validation errors |
+| Missing manifest | Exit 2 |
+| Wheel SHA-256 | `9d9d9db52e13a299c6b1e31cad41508b8c9c27eda9cdefbd6b37cdfcf06c1181` |
 
-This report records local checks for the initial release candidate. Python 3.10 and 3.11, Windows/macOS and remote CI execution were not available to verify in this environment. The GitHub Actions configuration includes the 3.10–3.13 matrix; hosted execution is not part of this local verification report. Wheel building succeeds on installed tooling, which emits a deprecation warning for the backward-compatible license-file metadata. Only the project source tree and synthetic fixtures were used for the local verification. No repository publication or package-index upload was performed during those local tests. The owner has approved MIT code licensing with copyright Aziz Ur Rehman and CC0 1.0 synthetic fixtures. PyPI name availability and any package-index publication remain separate, unverified steps.
+The hosted [cross-platform CI run](https://github.com/ds-aziz/datareleasecheck/actions/runs/51944181424) passed all six jobs on the preceding source revision `15666f676a70c8bcf967fa370747dd49aa58896e`: Ubuntu Python 3.10–3.13, Windows Python 3.10, and macOS Python 3.13. This revision includes the validation fixes and CSV checkout-byte fix. The patch candidate changes the version, test expectation and release documentation; the exact release revision will have its own CI run.
 
+A Git checkout with `core.autocrlf=true` previously changed the example CSV checksum. The new `.gitattributes` keeps the byte-for-byte fixture intact. The corrected Windows job passed.
 
-## Hosted GitHub Actions verification
+## Initial release (0.1.0)
 
-The first public source commit `a2681f36e9e5b1f7c0288fe937ca9f4f7376333e` passed [GitHub Actions run 51940833772](https://github.com/ds-aziz/datareleasecheck/actions/runs/51940833772). All four Ubuntu jobs (Python 3.10, 3.11, 3.12, and 3.13) completed successfully, including package installation, unittest discovery and positive/negative CLI examples. Windows and macOS are not yet verified.
+The initial source [CI run](https://github.com/ds-aziz/datareleasecheck/actions/runs/51940833772) passed four Ubuntu jobs on Python 3.10–3.13. The original 0.1.0 wheel remains unchanged. The new patch is separate.
 
-## Unreleased source checks
-
-The follow-up source audit passed 41 tests locally on Python 3.12 and 3.13. The local test build installed successfully, and positive, negative and missing-input CLI runs returned 0, 1 and 2. New Windows and macOS CI jobs are configured; results are not yet claimed. These changes are not part of the original v0.1.0 wheel.
+Only synthetic fixtures were used for tests. No PyPI publication or independent certification of dataset rights, provenance, privacy, or scientific validity is claimed.

@@ -53,7 +53,7 @@ class CliTests(unittest.TestCase):
             self.assertEqual(out.returncode, 2)
 
     def test_version(self):
-        self.assertEqual(self.run_cli("--version").stdout.strip(), "0.1.0")
+        self.assertEqual(self.run_cli("--version").stdout.strip(), "0.1.1")
 
     def test_unexpected_error_is_generic_and_status_two(self):
         output = io.StringIO()

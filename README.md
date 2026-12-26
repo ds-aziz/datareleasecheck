@@ -8,9 +8,9 @@ Everything runs locally. Python 3.10 or newer is required; there are no runtime 
 
 ## Quick start
 
-Download the [v0.1.0 wheel](https://github.com/ds-aziz/datareleasecheck/releases/download/v0.1.0/datareleasecheck-0.1.0-py3-none-any.whl) and install it with `python -m pip install datareleasecheck-0.1.0-py3-none-any.whl`.
+Download the [v0.1.1 wheel](https://github.com/ds-aziz/datareleasecheck/releases/download/v0.1.1/datareleasecheck-0.1.1-py3-none-any.whl) and install it with `python -m pip install datareleasecheck-0.1.1-py3-none-any.whl`.
 
-The current source has additional path-handling fixes not included in the v0.1.0 wheel. Clone the repository to try those fixes and the examples:
+Clone the repository to install from source and try the examples:
 
 ```bash
 python -m pip install .
@@ -55,7 +55,7 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 
 You can also run the CLI without installing it using `PYTHONPATH=src python -m datareleasecheck check examples/release-manifest.json`. In PowerShell, set `$env:PYTHONPATH = "src"` first.
 
-Version 0.1.0 is an alpha release. The initial [CI run](https://github.com/ds-aziz/datareleasecheck/actions/runs/51940833772) passed on Python 3.10–3.13. See [test results](VERIFICATION.md). Available on GitHub; no PyPI release has been published.
+Version 0.1.1 is an alpha patch release with path-handling fixes and updated packaging. The initial v0.1.0 [CI run](https://github.com/ds-aziz/datareleasecheck/actions/runs/51940833772) passed on Python 3.10–3.13. See [test results](VERIFICATION.md). Available on GitHub; no PyPI release has been published.
 
 A passing check means the files and manifest meet the implemented checks. It does not establish data rights, privacy, scientific validity or publication suitability. Read the [safety notes](docs/manifest.md#safety) before using an untrusted manifest.
 
