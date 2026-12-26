@@ -1,0 +1,2 @@
+# This fixture is checksum-verified byte for byte; keep its LF bytes on every OS.
+examples/synthetic.csv -text

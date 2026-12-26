@@ -18,7 +18,7 @@ class CliTests(unittest.TestCase):
 
     def test_positive(self):
         out = self.run_cli("check", ROOT / "examples/release-manifest.json")
-        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("PASS", out.stdout)
 
     def test_negative(self):
