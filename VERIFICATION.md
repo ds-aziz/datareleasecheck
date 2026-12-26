@@ -16,3 +16,8 @@ Checks performed in a separate new workspace using only newly created synthetic 
 | Security boundary tests | Reject traversal, absolute/Windows paths, symlinks (file/directory), FIFO, hidden/secret paths; no network retrieval; opt-in metadata scan; no raw exception secrets in output |
 
 This report records local checks for the initial release candidate. Python 3.10 and 3.11, Windows/macOS and remote CI execution were not available to verify in this environment. The GitHub Actions configuration includes the 3.10–3.13 matrix; hosted execution is not part of this local verification report. Wheel building succeeds on installed tooling, which emits a deprecation warning for the backward-compatible license-file metadata. Only the project source tree and synthetic fixtures were used for the local verification. No repository publication or package-index upload was performed. The owner has approved MIT code licensing with copyright Aziz Ur Rehman and CC0 1.0 synthetic fixtures. PyPI name availability and any package-index publication remain separate, unverified steps.
+
+
+## Hosted GitHub Actions verification
+
+The first public source commit `a2681f36e9e5b1f7c0288fe937ca9f4f7376333e` passed [GitHub Actions run 51940833772](https://github.com/ds-aziz/DataReleaseCheck/actions/runs/51940833772). All four Ubuntu jobs (Python 3.10, 3.11, 3.12, and 3.13) completed successfully, including package installation, unittest discovery and positive/negative CLI examples. Windows and macOS are not yet verified.

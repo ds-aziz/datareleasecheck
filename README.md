@@ -1,8 +1,10 @@
 # DataReleaseCheck
 
+[![Tests](https://github.com/ds-aziz/DataReleaseCheck/actions/workflows/ci.yml/badge.svg)](https://github.com/ds-aziz/DataReleaseCheck/actions/workflows/ci.yml)
+
 A small, dependency-free Python CLI for release-readiness checks on data repositories: declared files, source, version, license and attribution metadata, SHA-256 integrity, optional CSV record counts, and explicitly requested directory metadata notices.
 
-**Status:** version 0.1.0, initial public source release (alpha). The local CLI has been tested on Python 3.12 and 3.13; see VERIFICATION.md. Package-index availability has not been confirmed and no PyPI release is claimed. Passing these checks does not establish legal compliance, scientific validity, privacy, or publication suitability.
+**Status:** version 0.1.0, initial public source release (alpha). The local CLI has been tested on Python 3.12 and 3.13, and the initial [hosted CI run](https://github.com/ds-aziz/DataReleaseCheck/actions/runs/51940833772) passed on Python 3.10–3.13; see VERIFICATION.md. Package-index availability has not been confirmed and no PyPI release is claimed. Passing these checks does not establish legal compliance, scientific validity, privacy, or publication suitability.
 
 ## Getting started
 
@@ -62,6 +64,10 @@ All paths are relative to the manifest's enclosing directory, using forward slas
 - Optional `scan_directories` is an explicit opt-in list. Only those directories are walked for metadata. A data-like file >=10 MiB not declared is a notice, not an error. Hidden paths, symlinks, junctions, excessive depth (12) and entries (10,000) are not followed. The scan is intentionally heuristic and does not inspect undeclared contents.
 - Example fixture provenance is deliberately illustrative and its URL is not a real download. See `examples/DATA_LICENSE.md`. Code and data rights are independent: project code is MIT-licensed, while the synthetic demonstration dataset is dedicated under CC0 1.0.
 - Unknown fields are ignored in schema v1; misspelled required fields fail the appropriate check.
+
+## Quick demo
+
+The included synthetic positive fixture reports `PASS` with zero errors. The negative fixture intentionally reports four problems: missing attribution, an unknown license, an incorrect SHA-256 value, and an incorrect CSV record count. Run the two examples above to reproduce the results. The fixtures are synthetic and do not require internet access.
 
 ## Output and automation
 
