@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Validate optional expected file sizes in bytes independently of SHA-256 checks.
+
 ## 0.1.1
 
 - Reject Windows reparse points across supported Python versions and malformed source URL ports.
