@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -33,10 +34,67 @@ class ChecksTests(unittest.TestCase):
     def codes(self):
         return {issue.code for issue in self.check().findings}
 
+    def assert_errors(self, *codes):
+        report = self.check()
+        self.assertEqual(report.exit_code, 1)
+        self.assertEqual({(issue.code, issue.severity) for issue in report.findings},
+                         {(code, "error") for code in codes})
+
     def test_valid_and_csv_multiline(self):
         report = self.check()
         self.assertEqual(report.exit_code, 0)
         self.assertEqual(report.checked_files, 1)
+
+    def test_size_bytes_match(self):
+        self.asset["size_bytes"] = len(self.pathfile.read_bytes())
+        self.assertEqual(self.check().exit_code, 0)
+
+    def test_size_bytes_mismatch(self):
+        self.asset["size_bytes"] = len(self.pathfile.read_bytes()) + 1
+        self.assert_errors("SIZE_BYTES_MISMATCH")
+
+    def test_size_bytes_invalid(self):
+        for value in (True, -1, "12", None, 1.0):
+            with self.subTest(value=value):
+                self.asset["size_bytes"] = value
+                self.assert_errors("SIZE_BYTES_INVALID")
+
+    def test_size_bytes_zero(self):
+        self.pathfile.write_bytes(b"")
+        self.asset["sha256"] = hashlib.sha256(b"").hexdigest()
+        self.asset["size_bytes"] = 0
+        self.asset.pop("csv_rows")
+        self.assertEqual(self.check().exit_code, 0)
+
+    def test_size_bytes_does_not_replace_checksum(self):
+        self.asset["size_bytes"] = self.pathfile.stat().st_size
+        self.asset["sha256"] = "0" * 64
+        self.assert_errors("SHA256_MISMATCH")
+
+    def test_size_and_hash_use_same_opened_stream(self):
+        content = b"replacement content"
+        self.asset.pop("csv_rows")
+        self.asset["size_bytes"] = len(content)
+        self.asset["sha256"] = hashlib.sha256(content).hexdigest()
+        with patch("datareleasecheck.checks.open_asset", return_value=io.BytesIO(content)) as opened:
+            self.assertEqual(self.check().exit_code, 0)
+            opened.assert_called_once()
+
+    def test_size_and_checksum_mismatches_both_reported(self):
+        self.asset["size_bytes"] = 0
+        self.asset["sha256"] = "0" * 64
+        self.assert_errors("SIZE_BYTES_MISMATCH", "SHA256_MISMATCH")
+
+    def test_size_checked_with_invalid_checksum(self):
+        self.asset["size_bytes"] = 0
+        self.asset["sha256"] = "invalid"
+        self.assert_errors("SIZE_BYTES_MISMATCH", "SHA256_REQUIRED")
+
+    def test_failed_measure_does_not_suppress_csv_check(self):
+        self.asset["size_bytes"] = 0
+        self.asset["csv_rows"] = 3
+        with patch("datareleasecheck.checks._measure", side_effect=OSError):
+            self.assert_errors("FILE_READ_FAILED", "CSV_ROWS_MISMATCH")
 
     def test_checksum_mismatch(self):
         self.asset["sha256"] = "a" * 64
