@@ -32,12 +32,16 @@ def _source_valid(value):
     except ValueError:
         return False
 
-def _hash(root, path):
-    result = hashlib.sha256()
+def _measure(root, path, hash_required):
+    """Count the same safely opened byte stream used for the checksum."""
+    result = hashlib.sha256() if hash_required else None
+    size = 0
     with open_asset(root, path) as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
-            result.update(block)
-    return result.hexdigest()
+            size += len(block)
+            if result is not None:
+                result.update(block)
+    return result.hexdigest() if result is not None else None, size
 
 def _count_csv(root, path, header):
     with open_asset(root, path) as raw:
@@ -85,31 +89,26 @@ def _check_asset(report, root, asset, location, declared):
         return
     declared[normalized.casefold()] = normalized
     try:
-        target = safe_local(root, path)
+        safe_local(root, path)
     except FileNotFoundError:
         report.add("error", "FILE_MISSING", location, "Declared file does not exist.")
         return
     except (PathViolation, OSError):
         report.add("error", "FILE_PATH_UNSAFE", location, "File or a path component is unsafe or inaccessible.")
         return
-    if size_check:
+    if valid_hash or size_check:
         try:
-            actual_size = target.lstat().st_size
-        except OSError:
-            report.add("error", "FILE_READ_FAILED", location, "Could not read declared file metadata.")
-            return
-        if actual_size != size_bytes:
-            report.add("error", "SIZE_BYTES_MISMATCH", location,
-                       f"Expected {size_bytes} bytes; found {actual_size}.")
-    if valid_hash:
-        try:
-            actual = _hash(root, path)
-            report.checked_files += 1
-            if actual != checksum.lower():
-                report.add("error", "SHA256_MISMATCH", location, "Computed SHA-256 differs from the declaration.")
+            actual, actual_size = _measure(root, path, valid_hash)
         except (OSError, PathViolation):
             report.add("error", "FILE_READ_FAILED", location, "Could not safely read declared file.")
-            return
+        else:
+            if size_check and actual_size != size_bytes:
+                report.add("error", "SIZE_BYTES_MISMATCH", location,
+                           f"Expected {size_bytes} bytes; found {actual_size}.")
+            if valid_hash:
+                report.checked_files += 1
+                if actual != checksum.lower():
+                    report.add("error", "SHA256_MISMATCH", location, "Computed SHA-256 differs from the declaration.")
     if row_check:
         if not path.lower().endswith(".csv"):
             report.add("error", "CSV_EXTENSION_REQUIRED", location, "csv_rows is supported for .csv files only.")
