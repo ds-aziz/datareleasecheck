@@ -38,6 +38,32 @@ class ChecksTests(unittest.TestCase):
         self.assertEqual(report.exit_code, 0)
         self.assertEqual(report.checked_files, 1)
 
+    def test_size_bytes_match(self):
+        self.asset["size_bytes"] = len(self.pathfile.read_bytes())
+        self.assertEqual(self.check().exit_code, 0)
+
+    def test_size_bytes_mismatch(self):
+        self.asset["size_bytes"] = len(self.pathfile.read_bytes()) + 1
+        self.assertEqual(self.codes(), {"SIZE_BYTES_MISMATCH"})
+
+    def test_size_bytes_invalid(self):
+        for value in (True, -1, "12", None, 1.0):
+            with self.subTest(value=value):
+                self.asset["size_bytes"] = value
+                self.assertEqual(self.codes(), {"SIZE_BYTES_INVALID"})
+
+    def test_size_bytes_zero(self):
+        self.pathfile.write_bytes(b"")
+        self.asset["sha256"] = hashlib.sha256(b"").hexdigest()
+        self.asset["size_bytes"] = 0
+        self.asset.pop("csv_rows")
+        self.assertEqual(self.check().exit_code, 0)
+
+    def test_size_bytes_does_not_replace_checksum(self):
+        self.asset["size_bytes"] = self.pathfile.stat().st_size
+        self.asset["sha256"] = "0" * 64
+        self.assertEqual(self.codes(), {"SHA256_MISMATCH"})
+
     def test_checksum_mismatch(self):
         self.asset["sha256"] = "a" * 64
         self.assertIn("SHA256_MISMATCH", self.codes())
